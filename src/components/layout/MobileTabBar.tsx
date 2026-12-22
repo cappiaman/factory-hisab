@@ -19,7 +19,8 @@ import { SheetModal } from '@/components/ui/Atelier';
 export const MobileTabBar: React.FC<{
   onOpenSync: () => void;
   onOpenAssistant: () => void;
-}> = ({ onOpenSync, onOpenAssistant }) => {
+  onOpenQuickAdd: () => void;
+}> = ({ onOpenSync, onOpenAssistant, onOpenQuickAdd }) => {
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -59,9 +60,10 @@ export const MobileTabBar: React.FC<{
           <div className="flex-1 flex justify-center -mt-5">
             <button
               type="button"
-              onClick={() => navigate('/projects/new')}
-              aria-label="New Project"
-              className="w-14 h-14 rounded-full bg-navy text-white shadow-lg border-4 border-[#FAF9F6] flex items-center justify-center active:scale-95 transition"
+              onClick={onOpenQuickAdd}
+              aria-label="Add New"
+              title="What do you want to add?"
+              className="w-14 h-14 rounded-full bg-navy text-white shadow-lg border-4 border-[#FAF7F7] flex items-center justify-center active:scale-95 transition"
             >
               <Plus className="w-6 h-6" />
             </button>

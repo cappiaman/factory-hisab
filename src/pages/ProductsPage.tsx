@@ -55,6 +55,13 @@ export const ProductsPage: React.FC = () => {
   const [line, setLine] = useState('Custom');
   const [customCategory, setCustomCategory] = useState('');
   const [unitLabel, setUnitLabel] = useState<'set' | 'pc'>('pc');
+  const [gender, setGender] = useState<NonNullable<ProductTemplate['gender']>>('Unisex');
+  const [sizingMode, setSizingMode] = useState<NonNullable<ProductTemplate['sizingMode']>>('standard');
+  const [sizeChartUnit, setSizeChartUnit] = useState<'cm' | 'in'>('in');
+  const [sizeChartMetrics, setSizeChartMetrics] = useState<string[]>(['Chest', 'Length', 'Shoulder']);
+  const [newMetricName, setNewMetricName] = useState('');
+  const [sizeChart, setSizeChart] = useState<Record<string, Record<string, string>>>({});
+  const [viewChartProd, setViewChartProd] = useState<ProductTemplate | null>(null);
   const [saleRateStr, setSaleRateStr] = useState('');
 
   // Primary cloth + use case + editable rate
@@ -108,6 +115,11 @@ export const ProductsPage: React.FC = () => {
     setLine('Custom');
     setCustomCategory('');
     setUnitLabel('pc');
+    setGender('Unisex');
+    setSizingMode('standard');
+    setSizeChartUnit('in');
+    setSizeChartMetrics(['Chest', 'Length', 'Shoulder']);
+    setSizeChart({});
     setSaleRateStr('');
     const firstFabric = fabricItems[0]?.id || '';
     setPrimaryClothId(firstFabric);
@@ -133,6 +145,19 @@ export const ProductsPage: React.FC = () => {
     setLine(prod.line || 'Custom');
     setCustomCategory('');
     setUnitLabel(prod.unitLabel || 'pc');
+    setGender(prod.gender || 'Unisex');
+    setSizingMode(prod.sizingMode || 'standard');
+    setSizeChartUnit(prod.sizeChartUnit || 'in');
+    setSizeChartMetrics(
+      prod.sizeChartMetrics && prod.sizeChartMetrics.length > 0
+        ? prod.sizeChartMetrics
+        : prod.sizingMode === 'universal'
+        ? ['Head Circ.', 'Crown Height', 'Brim']
+        : prod.sizingMode === 'bundle_separate'
+        ? ['Jacket Chest', 'Jacket Length', 'Waist', 'Inseam']
+        : ['Chest', 'Length', 'Shoulder']
+    );
+    setSizeChart(prod.sizeChart || {});
     setSaleRateStr(prod.defaultSaleRate ? String(prod.defaultSaleRate) : '');
     const firstBom = prod.bomLines[0];
     const firstInv = firstBom ? inventoryMap.get(firstBom.inventoryItemId) : fabricItems[0];
@@ -400,6 +425,11 @@ export const ProductsPage: React.FC = () => {
           name: name.trim(),
           line: resolvedCategory,
           unitLabel,
+          gender,
+          sizingMode,
+          sizeChartUnit,
+          sizeChartMetrics,
+          sizeChart,
           description: designNotes.trim() || existing.description,
           designName: designName.trim() || `${name.trim()} Design v1`,
           designNotes: designNotes.trim(),
@@ -415,6 +445,11 @@ export const ProductsPage: React.FC = () => {
         name: name.trim(),
         line: resolvedCategory,
         unitLabel,
+        gender,
+        sizingMode,
+        sizeChartUnit,
+        sizeChartMetrics,
+        sizeChart,
         description: designNotes.trim() || 'Custom garment template with image, materials, accessories & making price.',
         designName: designName.trim() || `${name.trim()} Design v1`,
         designNotes: designNotes.trim(),
@@ -520,8 +555,11 @@ export const ProductsPage: React.FC = () => {
                       <span className="text-xs">No image uploaded</span>
                     </div>
                   )}
-                  <div className="absolute top-2.5 left-2.5 flex gap-1.5">
+                  <div className="absolute top-2.5 left-2.5 flex gap-1.5 flex-wrap">
                     <Badge tone="brass">{prod.line}</Badge>
+                    {prod.gender && <Badge tone="linen">{prod.gender}</Badge>}
+                    {prod.sizingMode === 'universal' && <Badge tone="sage">Free Size</Badge>}
+                    {prod.sizingMode === 'bundle_separate' && <Badge tone="navy">Mix Top/Bottom</Badge>}
                   </div>
                   <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
                     <button type="button" onClick={() => openEditModal(prod)} className="w-8 h-8 rounded-full bg-white/95 hover:bg-navy-soft text-navy flex items-center justify-center shadow-sm transition" title="Edit product">
@@ -594,14 +632,86 @@ export const ProductsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <Button variant="secondary" size="sm" className="w-full" onClick={() => openEditModal(prod)}>
-                    <Pencil className="w-3.5 h-3.5" /> Edit Product, Cost &amp; Making
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button variant="secondary" size="sm" className="flex-1" onClick={() => openEditModal(prod)}>
+                      <Pencil className="w-3.5 h-3.5" /> Edit
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setViewChartProd(prod)}>
+                      Size Chart
+                    </Button>
+                  </div>
                 </div>
               </Card>
             );
           })}
         </div>
+      )}
+
+      {/* Online-Store-Ready Size Chart Viewer Popup (cm & inches) */}
+      {viewChartProd && (
+        <SheetModal
+          open={true}
+          onClose={() => setViewChartProd(null)}
+          title={`${viewChartProd.name} — Size Chart`}
+          subtitle={`${viewChartProd.gender || 'Unisex'} • ${
+            viewChartProd.sizingMode === 'universal'
+              ? 'Universal / Free Size'
+              : viewChartProd.sizingMode === 'bundle_separate'
+              ? 'Bundle (Separate Top & Bottom Sizes)'
+              : 'Standard Sizes'
+          }`}
+          maxWidthClass="md:max-w-xl"
+        >
+          {(() => {
+            const sizes =
+              viewChartProd.sizingMode === 'universal'
+                ? ['Free Size']
+                : ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+            const metrics = viewChartProd.sizeChartMetrics || ['Chest', 'Length', 'Shoulder'];
+            const unit = viewChartProd.sizeChartUnit || 'in';
+            const convert = (val: string) => {
+              const num = parseFloat(val);
+              if (Number.isNaN(num)) return '';
+              return unit === 'in' ? `${(num * 2.54).toFixed(1)} cm` : `${(num / 2.54).toFixed(1)} in`;
+            };
+            return (
+              <div className="touch-scroll-x">
+                <table className="w-full text-xs border border-border-warm rounded-xl overflow-hidden">
+                  <thead className="bg-canvas text-slate-muted">
+                    <tr>
+                      <th className="text-left px-3 py-2 font-semibold">Size</th>
+                      {metrics.map((m) => (
+                        <th key={m} className="text-center px-3 py-2 font-semibold">{m} ({unit})</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-warm tabular-nums">
+                    {sizes.map((sz) => (
+                      <tr key={sz}>
+                        <td className="px-3 py-2 font-bold text-navy">{sz}</td>
+                        {metrics.map((m) => {
+                          const v = viewChartProd.sizeChart?.[sz]?.[m] || '';
+                          return (
+                            <td key={m} className="px-3 py-2 text-center">
+                              {v ? (
+                                <div>
+                                  <span className="font-semibold text-slate-ink">{v} {unit}</span>
+                                  <div className="text-[10px] text-slate-subtle">{convert(v)}</div>
+                                </div>
+                              ) : (
+                                <span className="text-slate-subtle">—</span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
+        </SheetModal>
       )}
 
       {/* Add / Edit Product Modal */}
@@ -657,14 +767,131 @@ export const ProductsPage: React.FC = () => {
             </div>
           )}
 
-          {/* Measured per toggle */}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-muted font-medium">Measured per:</span>
-            {(['pc', 'set'] as const).map((u) => (
-              <button key={u} type="button" onClick={() => setUnitLabel(u)} className={`px-3 py-1 rounded-full border font-medium transition ${unitLabel === u ? 'bg-navy text-white border-navy' : 'bg-white text-slate-muted border-border-warm'}`}>
-                1 {u}
-              </button>
-            ))}
+          {/* Measured per, Gender & Sizing Mode */}
+          <div className="rounded-xl border border-border-warm bg-canvas p-3.5 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="atelier-label">Gender</label>
+                <select className="atelier-input bg-white min-h-[38px] text-xs" value={gender} onChange={(e) => setGender(e.target.value as typeof gender)}>
+                  <option value="Unisex">Unisex</option>
+                  <option value="Men">Men</option>
+                  <option value="Women">Women</option>
+                  <option value="Kids">Kids</option>
+                </select>
+              </div>
+              <div>
+                <label className="atelier-label">Sizing Mode</label>
+                <select
+                  className="atelier-input bg-white min-h-[38px] text-xs"
+                  value={sizingMode}
+                  onChange={(e) => {
+                    const mode = e.target.value as typeof sizingMode;
+                    setSizingMode(mode);
+                    if (mode === 'universal') {
+                      setSizeChartMetrics(['Head Circ.', 'Crown Height', 'Brim']);
+                    } else if (mode === 'bundle_separate') {
+                      setUnitLabel('set');
+                      setSizeChartMetrics(['Jacket Chest', 'Jacket Length', 'Waist', 'Inseam']);
+                    } else {
+                      setSizeChartMetrics(['Chest', 'Length', 'Shoulder']);
+                    }
+                  }}
+                >
+                  <option value="universal">Universal / Free Size (Caps, Belts)</option>
+                  <option value="standard">Standard Sizes (XS–XXL)</option>
+                  <option value="bundle_separate">Bundle Set (Separate Top &amp; Bottom)</option>
+                </select>
+              </div>
+              <div>
+                <label className="atelier-label">Measured per</label>
+                <div className="flex items-center gap-1.5">
+                  {(['pc', 'set'] as const).map((u) => (
+                    <button key={u} type="button" onClick={() => setUnitLabel(u)} className={`flex-1 py-2 rounded-lg border text-xs font-medium transition ${unitLabel === u ? 'bg-navy text-white border-navy' : 'bg-white text-slate-muted border-border-warm'}`}>
+                      1 {u}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Collapsible/Inline Standard Size Chart Builder (cm / inches) */}
+            <div className="pt-2 border-t border-border-warm space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-ink">Standard Size Chart (Ready for Website)</span>
+                <div className="flex items-center gap-1 bg-white rounded-full border border-border-warm p-0.5 text-[11px]">
+                  {(['in', 'cm'] as const).map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => setSizeChartUnit(u)}
+                      className={`px-2.5 py-0.5 rounded-full font-semibold ${sizeChartUnit === u ? 'bg-navy text-white' : 'text-slate-muted'}`}
+                    >
+                      {u === 'in' ? 'Inches' : 'cm'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="touch-scroll-x">
+                <table className="w-full text-[11px] bg-white rounded-lg border border-border-warm">
+                  <thead className="bg-linen/60 text-slate-muted">
+                    <tr>
+                      <th className="px-2 py-1.5 text-left font-semibold">Size</th>
+                      {sizeChartMetrics.map((m) => (
+                        <th key={m} className="px-2 py-1.5 text-center font-semibold whitespace-nowrap">
+                          {m} ({sizeChartUnit})
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-warm">
+                    {(sizingMode === 'universal' ? ['Free Size'] : ['XS', 'S', 'M', 'L', 'XL', 'XXL']).map((sz) => (
+                      <tr key={sz}>
+                        <td className="px-2 py-1 font-bold text-navy whitespace-nowrap">{sz}</td>
+                        {sizeChartMetrics.map((m) => (
+                          <td key={m} className="px-1.5 py-1">
+                            <input
+                              type="text"
+                              className="w-16 rounded border border-border-warm px-1.5 py-1 text-center text-[11px] tabular-nums focus:outline-none focus:border-navy"
+                              placeholder="—"
+                              value={sizeChart[sz]?.[m] || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setSizeChart((prev) => ({
+                                  ...prev,
+                                  [sz]: { ...(prev[sz] || {}), [m]: val },
+                                }));
+                              }}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  className="atelier-input bg-white min-h-[34px] text-xs flex-1"
+                  placeholder="Add spec column (e.g. Sleeve, Hip, Brim)…"
+                  value={newMetricName}
+                  onChange={(e) => setNewMetricName(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    if (!newMetricName.trim()) return;
+                    setSizeChartMetrics((prev) => [...prev, newMetricName.trim()]);
+                    setNewMetricName('');
+                  }}
+                >
+                  + Column
+                </Button>
+              </div>
+            </div>
           </div>
 
           {/* 2. Primary Cloth + Use Case + Inline Creator */}

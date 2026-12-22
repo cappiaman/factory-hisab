@@ -193,6 +193,11 @@ export interface ProductTemplate {
   name: string;
   line: string;
   unitLabel: 'set' | 'pc';
+  gender?: 'Unisex' | 'Men' | 'Women' | 'Kids';
+  sizingMode?: 'universal' | 'standard' | 'bundle_separate';
+  sizeChartUnit?: 'cm' | 'in';
+  sizeChartMetrics?: string[];
+  sizeChart?: Record<string, Record<string, string>>;
   description: string;
   imageUrl?: string;
   designName?: string;
@@ -217,6 +222,8 @@ export interface ProjectProductLine {
   productId: string;
   colorVariant: string;
   sizes: SizeGrid;
+  bottomSizes?: SizeGrid;
+  mixSizesNote?: string;
   totalUnits: number;
   saleRate: number;
   rateIncludesGst: boolean;
@@ -466,6 +473,8 @@ export interface SampleRecord {
   id: string;
   sampleCode: string;
   projectId?: string;
+  sourceProductId?: string;
+  colorVariant?: string;
   sampleType?: 'Pitch Sample (Before PO)' | 'PO-Specific Sample (Logo / Tender)';
   styleName: string;
   buyerName: string;
@@ -473,6 +482,12 @@ export interface SampleRecord {
   logoSpec?: string;
   sizeSetNotes?: string;
   qty: number;
+  baseUnitCost?: number;
+  extraClothCost?: number;
+  extraTailorCost?: number;
+  otherSampleExpense?: number;
+  totalSampleCost?: number;
+  postedExpenseId?: string;
   dueDate: string;
   courier?: string;
   trackingNo?: string;

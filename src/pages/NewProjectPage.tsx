@@ -28,6 +28,9 @@ interface DraftLine {
   productId: string;
   colorVariant: string;
   sizes: SizeGrid;
+  showSeparateBottom?: boolean;
+  bottomSizes?: SizeGrid;
+  mixSizesNote?: string;
   saleRate: number;
   rateIncludesGst: boolean;
   gstRatePct: number;
@@ -181,6 +184,8 @@ export const NewProjectPage: React.FC = () => {
           productId: l.productId,
           colorVariant: l.colorVariant || 'Standard',
           sizes: l.sizes,
+          bottomSizes: l.showSeparateBottom ? l.bottomSizes : undefined,
+          mixSizesNote: l.mixSizesNote?.trim() || undefined,
           totalUnits: sumSizeGrid(l.sizes),
           saleRate: l.saleRate,
           rateIncludesGst: l.rateIncludesGst,
@@ -470,47 +475,145 @@ export const NewProjectPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Interactive Size Grid */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                  {/* Interactive Size Grid (supports Universal Free Size & Separate Top/Bottom Bundle Sizes) */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="text-xs font-medium text-slate-muted">
-                        Size Breakdown
+                        {tpl?.sizingMode === 'universal'
+                          ? 'Universal / Free Size Quantity'
+                          : line.showSeparateBottom
+                          ? 'Jacket / Top Size Breakdown'
+                          : 'Size Breakdown'}
                       </label>
-                      <span className="text-xs font-semibold text-navy tabular-nums">
-                        Line Total: {lineUnits} {tpl?.unitLabel || 'pcs'}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                      {(Object.keys(EMPTY_SIZES) as Array<keyof SizeGrid>).map((sz) => (
-                        <div key={sz}>
-                          <div className="text-[11px] font-medium text-slate-subtle text-center mb-1">
-                            {sz}
-                          </div>
-                          <input
-                            type="number"
-                            min={0}
-                            className="atelier-input text-center px-2 tabular-nums"
-                            value={line.sizes[sz] || ''}
-                            placeholder="0"
-                            onChange={(e) =>
+                      <div className="flex items-center gap-3">
+                        {tpl?.sizingMode !== 'universal' && (
+                          <button
+                            type="button"
+                            onClick={() =>
                               setLines((prev) =>
                                 prev.map((l) =>
                                   l.id === line.id
                                     ? {
                                         ...l,
-                                        sizes: {
-                                          ...l.sizes,
-                                          [sz]: Math.max(0, Number(e.target.value) || 0),
-                                        },
+                                        showSeparateBottom: !l.showSeparateBottom,
+                                        bottomSizes: l.bottomSizes || { ...EMPTY_SIZES },
                                       }
                                     : l
                                 )
                               )
                             }
-                          />
-                        </div>
-                      ))}
+                            className="text-[11px] font-semibold text-navy hover:underline"
+                          >
+                            {line.showSeparateBottom ? '− Hide Separate Bottom Sizes' : '+ Mix Top & Bottom Sizes (e.g. Top S / Lower L)'}
+                          </button>
+                        )}
+                        <span className="text-xs font-semibold text-navy tabular-nums">
+                          Line Total: {lineUnits} {tpl?.unitLabel || 'pcs'}
+                        </span>
+                      </div>
                     </div>
+
+                    {tpl?.sizingMode === 'universal' ? (
+                      <div className="max-w-[180px]">
+                        <div className="text-[11px] font-medium text-slate-subtle mb-1">Free Size Qty</div>
+                        <input
+                          type="number"
+                          min={0}
+                          className="atelier-input text-center tabular-nums"
+                          value={line.sizes.Custom || sumSizeGrid(line.sizes) || ''}
+                          placeholder="0"
+                          onChange={(e) =>
+                            setLines((prev) =>
+                              prev.map((l) =>
+                                l.id === line.id
+                                  ? { ...l, sizes: { ...EMPTY_SIZES, Custom: Math.max(0, Number(e.target.value) || 0) } }
+                                  : l
+                              )
+                            )
+                          }
+                        />
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                        {(Object.keys(EMPTY_SIZES) as Array<keyof SizeGrid>).map((sz) => (
+                          <div key={sz}>
+                            <div className="text-[11px] font-medium text-slate-subtle text-center mb-1">
+                              {sz}
+                            </div>
+                            <input
+                              type="number"
+                              min={0}
+                              className="atelier-input text-center px-2 tabular-nums"
+                              value={line.sizes[sz] || ''}
+                              placeholder="0"
+                              onChange={(e) =>
+                                setLines((prev) =>
+                                  prev.map((l) =>
+                                    l.id === line.id
+                                      ? {
+                                          ...l,
+                                          sizes: {
+                                            ...l.sizes,
+                                            [sz]: Math.max(0, Number(e.target.value) || 0),
+                                          },
+                                        }
+                                      : l
+                                  )
+                                )
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {line.showSeparateBottom && (
+                      <div className="rounded-xl border border-navy/25 bg-navy-soft/30 p-3 space-y-2">
+                        <div className="text-xs font-semibold text-navy">
+                          Lower / Trouser Size Breakdown (Separate from Top)
+                        </div>
+                        <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                          {(Object.keys(EMPTY_SIZES) as Array<keyof SizeGrid>).map((sz) => (
+                            <div key={sz}>
+                              <div className="text-[11px] font-medium text-slate-subtle text-center mb-1">{sz}</div>
+                              <input
+                                type="number"
+                                min={0}
+                                className="atelier-input bg-white text-center px-2 tabular-nums"
+                                value={line.bottomSizes?.[sz] || ''}
+                                placeholder="0"
+                                onChange={(e) =>
+                                  setLines((prev) =>
+                                    prev.map((l) =>
+                                      l.id === line.id
+                                        ? {
+                                            ...l,
+                                            bottomSizes: {
+                                              ...(l.bottomSizes || EMPTY_SIZES),
+                                              [sz]: Math.max(0, Number(e.target.value) || 0),
+                                            },
+                                          }
+                                        : l
+                                    )
+                                  )
+                                }
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          className="atelier-input bg-white text-xs min-h-[36px]"
+                          placeholder="Note (e.g. 1 pc tall/thin combo: Jacket S + Lower L)"
+                          value={line.mixSizesNote || ''}
+                          onChange={(e) =>
+                            setLines((prev) =>
+                              prev.map((l) => (l.id === line.id ? { ...l, mixSizesNote: e.target.value } : l))
+                            )
+                          }
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Progressive Disclosure BOM Preview */}

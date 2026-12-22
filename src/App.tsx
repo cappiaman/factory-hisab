@@ -14,6 +14,7 @@ import { AppSidebar } from '@/components/layout/AppSidebar';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { SyncStatusDrawer } from '@/components/layout/SyncStatusPill';
 import { GlobalSearchModal } from '@/components/layout/GlobalSearchModal';
+import { QuickAddModal } from '@/components/layout/QuickAddModal';
 import { AssistantDrawer } from '@/components/layout/AssistantDrawer';
 import { NotificationsDrawer, QuickGuideModal } from '@/components/layout/NotificationsAndGuide';
 import { ToastContainer } from '@/components/layout/ToastContainer';
@@ -83,6 +84,7 @@ const AppShell: React.FC = () => {
   const [notifOpen, setNotifOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -158,7 +160,9 @@ const AppShell: React.FC = () => {
       <MobileTabBar
         onOpenSync={() => setSyncOpen(true)}
         onOpenAssistant={() => setAssistantOpen(true)}
+        onOpenQuickAdd={() => setQuickAddOpen(true)}
       />
+      <QuickAddModal open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
       <AssistantDrawer open={assistantOpen} onClose={() => setAssistantOpen(false)} />
       <NotificationsDrawer open={notifOpen} onClose={() => setNotifOpen(false)} />
       <QuickGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />

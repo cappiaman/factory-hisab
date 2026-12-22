@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, MessageCircle, Plus, Trash2, Wrench, Truck, ArrowRightLeft } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { formatDateShort, formatINR, nowTimeHHMM, todayISO } from '@/lib/format';
+import { getPlannedStandardUnitCost } from '@/lib/calculations';
 import type { DispatchRecord, MachineRecord, ManufacturingStageName, SampleRecord, UnitType } from '@/types/erp';
 import { Badge, Button, Card, PageHeader, SheetModal, StatCard, UnderlineTabs } from '@/components/ui/Atelier';
 
@@ -28,6 +29,7 @@ export const OperationsPage: React.FC = () => {
     addMachine,
     updateMachineStatus,
     deleteMachine,
+    addExpense,
   } = useERP();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -46,15 +48,23 @@ export const OperationsPage: React.FC = () => {
     setSearchParams({ tab: next }, { replace: true });
   };
 
-  // Sampling form (2-type Government / Tender workflow: Pitch Sample + PO-Specific Logo Sample)
+  // Sampling form (2-type Gov/Tender + Duplicate Product + Extra Sample Cost → Project Expense)
   const [smpOpen, setSmpOpen] = useState(false);
   const [smpType, setSmpType] = useState<NonNullable<SampleRecord['sampleType']>>('Pitch Sample (Before PO)');
+  const [smpSourceProdId, setSmpSourceProdId] = useState('');
+  const [smpColor, setSmpColor] = useState('');
   const [smpStyle, setSmpStyle] = useState('');
   const [smpBuyer, setSmpBuyer] = useState('');
   const [smpStage, setSmpStage] = useState<SampleRecord['stage']>('Proto');
   const [smpLogo, setSmpLogo] = useState('');
   const [smpSizes, setSmpSizes] = useState('');
-  const [smpQty, setSmpQty] = useState('4');
+  const [smpQty, setSmpQty] = useState('1');
+  const [smpBaseCost, setSmpBaseCost] = useState('');
+  const [smpExtraCloth, setSmpExtraCloth] = useState('');
+  const [smpExtraTailor, setSmpExtraTailor] = useState('');
+  const [smpOtherExp, setSmpOtherExp] = useState('');
+  const [smpProjectId, setSmpProjectId] = useState('');
+  const [smpPostToPnl, setSmpPostToPnl] = useState(true);
   const [smpDue, setSmpDue] = useState(todayISO());
   const [smpCourier, setSmpCourier] = useState('');
 
@@ -161,11 +171,19 @@ export const OperationsPage: React.FC = () => {
                       <Badge tone={s.status === 'Approved' ? 'sage' : s.status === 'Rejected' ? 'terracotta' : 'ochre'}>{s.status}</Badge>
                     </div>
                     <div className="text-xs text-slate-muted mt-1">
-                      {s.styleName} • Buyer: <strong>{s.buyerName}</strong> • {s.qty} pcs • Due {formatDateShort(s.dueDate)}
+                      {s.styleName} {s.colorVariant ? `(${s.colorVariant})` : ''} • Buyer: <strong>{s.buyerName}</strong> • {s.qty} pcs • Due {formatDateShort(s.dueDate)}
                       {s.logoSpec ? ` • Logo: ${s.logoSpec}` : ''}
                       {s.sizeSetNotes ? ` • Sizes: ${s.sizeSetNotes}` : ''}
                       {s.courier ? ` • ${s.courier} ${s.trackingNo || ''}` : ''}
                     </div>
+                    {(s.totalSampleCost || 0) > 0 && (
+                      <div className="text-[11px] text-navy font-semibold mt-1 tabular-nums">
+                        Total Sample Cost: {formatINR(s.totalSampleCost || 0, 0)}
+                        {s.extraClothCost ? ` (Cloth +₹${s.extraClothCost})` : ''}
+                        {s.extraTailorCost ? ` (Tailor +₹${s.extraTailorCost})` : ''}
+                        {s.projectId ? ' • Posted to Project P&L' : ''}
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <select
@@ -489,26 +507,106 @@ export const OperationsPage: React.FC = () => {
       )}
 
       {/* MODALS */}
-      <SheetModal open={smpOpen} onClose={() => setSmpOpen(false)} title="New Buyer / Gov. Sample" subtitle="Track both Pitch Samples (before PO) and PO-Specific Logo Samples (must be approved before bulk work).">
+      <SheetModal open={smpOpen} onClose={() => setSmpOpen(false)} title="New Buyer / Gov. Sample" subtitle="Duplicate an existing product, add extra sample cloth/tailor surcharge, and post directly into Project P&L." maxWidthClass="md:max-w-xl">
         <div className="space-y-3">
-          <div>
-            <label className="atelier-label">Sampling Type</label>
-            <select className="atelier-input" value={smpType} onChange={(e) => setSmpType(e.target.value as NonNullable<SampleRecord['sampleType']>)}>
-              <option value="Pitch Sample (Before PO)">Pitch Sample (Before PO)</option>
-              <option value="PO-Specific Sample (Logo / Tender)">PO-Specific Sample (Logo / Tender)</option>
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="atelier-label">Sampling Type</label>
+              <select className="atelier-input" value={smpType} onChange={(e) => setSmpType(e.target.value as NonNullable<SampleRecord['sampleType']>)}>
+                <option value="Pitch Sample (Before PO)">Pitch Sample (Before PO)</option>
+                <option value="PO-Specific Sample (Logo / Tender)">PO-Specific Sample (Logo / Tender)</option>
+              </select>
+            </div>
+            <div>
+              <label className="atelier-label">Duplicate Existing Product (Optional)</label>
+              <select
+                className="atelier-input"
+                value={smpSourceProdId}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  setSmpSourceProdId(pid);
+                  const prod = state.products.find((p) => p.id === pid);
+                  if (prod) {
+                    setSmpStyle(`${prod.name} (Sample)`);
+                    const invMap = new Map(state.inventory.map((i) => [i.id, i]));
+                    const std = getPlannedStandardUnitCost(prod, invMap);
+                    setSmpBaseCost(std.totalCost > 0 ? String(Math.round(std.totalCost)) : '');
+                  }
+                }}
+              >
+                <option value="">— Fresh style —</option>
+                {state.products.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} ({p.line})</option>
+                ))}
+              </select>
+            </div>
           </div>
-          <input className="atelier-input" placeholder="Style name (e.g. NCC Cap v1)" value={smpStyle} onChange={(e) => setSmpStyle(e.target.value)} />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input className="atelier-input" placeholder="Style name (e.g. Lycra Tracksuit Sample)" value={smpStyle} onChange={(e) => setSmpStyle(e.target.value)} />
+            <input className="atelier-input" placeholder="New Color / Variant (e.g. Olive Green)" value={smpColor} onChange={(e) => setSmpColor(e.target.value)} />
+          </div>
           <input className="atelier-input" placeholder="Buyer / Gov. Department name" value={smpBuyer} onChange={(e) => setSmpBuyer(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <select className="atelier-input" value={smpStage} onChange={(e) => setSmpStage(e.target.value as SampleRecord['stage'])}>
               {['Proto', 'Fit', 'Salesman', 'Size Set', 'PP', 'TOP'].map((st) => <option key={st} value={st}>{st}</option>)}
             </select>
-            <input type="number" className="atelier-input" placeholder="Qty" value={smpQty} onChange={(e) => setSmpQty(e.target.value)} />
+            <input type="number" className="atelier-input" placeholder="Qty (pcs)" value={smpQty} onChange={(e) => setSmpQty(e.target.value)} />
           </div>
+
+          {/* Sample Cost & Surcharge Breakdown */}
+          <div className="rounded-xl border border-navy/25 bg-canvas p-3 space-y-2.5">
+            <div className="text-xs font-bold text-slate-ink">Sample Cost &amp; Surcharge (₹)</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <label className="atelier-label text-[10px]">Base Cost / pc (₹)</label>
+                <input type="number" className="atelier-input bg-white tabular-nums min-h-[38px]" placeholder="0" value={smpBaseCost} onChange={(e) => setSmpBaseCost(e.target.value)} />
+              </div>
+              <div>
+                <label className="atelier-label text-[10px]">Extra Cloth (₹)</label>
+                <input type="number" className="atelier-input bg-white tabular-nums min-h-[38px]" placeholder="0" value={smpExtraCloth} onChange={(e) => setSmpExtraCloth(e.target.value)} />
+              </div>
+              <div>
+                <label className="atelier-label text-[10px]">Extra Tailor (₹)</label>
+                <input type="number" className="atelier-input bg-white tabular-nums min-h-[38px]" placeholder="0" value={smpExtraTailor} onChange={(e) => setSmpExtraTailor(e.target.value)} />
+              </div>
+              <div>
+                <label className="atelier-label text-[10px]">Other Exp (₹)</label>
+                <input type="number" className="atelier-input bg-white tabular-nums min-h-[38px]" placeholder="0" value={smpOtherExp} onChange={(e) => setSmpOtherExp(e.target.value)} />
+              </div>
+            </div>
+            {(() => {
+              const qtyNum = Number(smpQty) || 1;
+              const total =
+                (Number(smpBaseCost) || 0) * qtyNum +
+                (Number(smpExtraCloth) || 0) +
+                (Number(smpExtraTailor) || 0) +
+                (Number(smpOtherExp) || 0);
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-warm text-xs">
+                  <span className="font-bold text-navy tabular-nums">
+                    Total Sample Investment: {formatINR(total, 0)}
+                  </span>
+                  <label className="flex items-center gap-1.5 text-[11px] text-slate-muted cursor-pointer">
+                    <input type="checkbox" checked={smpPostToPnl} onChange={(e) => setSmpPostToPnl(e.target.checked)} className="accent-[#9E2A3B]" />
+                    Post as Expense (P&amp;L)
+                  </label>
+                </div>
+              );
+            })()}
+            {smpPostToPnl && (
+              <select className="atelier-input bg-white text-xs min-h-[38px]" value={smpProjectId} onChange={(e) => setSmpProjectId(e.target.value)}>
+                <option value="">General Sampling Overhead (no project)</option>
+                {state.projects.map((p) => (
+                  <option key={p.id} value={p.id}>Tag to Project: {p.code}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 gap-2">
             <input className="atelier-input" placeholder="Logo / Tender spec (optional)" value={smpLogo} onChange={(e) => setSmpLogo(e.target.value)} />
-            <input className="atelier-input" placeholder="Size set (e.g. S, M, L, XL)" value={smpSizes} onChange={(e) => setSmpSizes(e.target.value)} />
+            <input className="atelier-input" placeholder="Size set (e.g. Free Size, S/L combo)" value={smpSizes} onChange={(e) => setSmpSizes(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <input type="date" className="atelier-input" value={smpDue} onChange={(e) => setSmpDue(e.target.value)} />
@@ -516,26 +614,63 @@ export const OperationsPage: React.FC = () => {
           </div>
           <Button variant="primary" className="w-full" onClick={() => {
             if (!smpStyle.trim()) return;
+            const qtyNum = Number(smpQty) || 1;
+            const baseCost = Number(smpBaseCost) || 0;
+            const extraCloth = Number(smpExtraCloth) || 0;
+            const extraTailor = Number(smpExtraTailor) || 0;
+            const otherExp = Number(smpOtherExp) || 0;
+            const totalSampleCost = baseCost * qtyNum + extraCloth + extraTailor + otherExp;
+
             addSample({
               sampleCode: `SMP-${String(samples.length + 1).padStart(3, '0')}`,
               sampleType: smpType,
+              projectId: smpProjectId || undefined,
+              sourceProductId: smpSourceProdId || undefined,
+              colorVariant: smpColor.trim() || undefined,
               styleName: smpStyle.trim(),
               buyerName: smpBuyer.trim() || 'Buyer',
               stage: smpStage,
               logoSpec: smpLogo.trim() || undefined,
               sizeSetNotes: smpSizes.trim() || undefined,
-              qty: Number(smpQty) || 1,
+              qty: qtyNum,
+              baseUnitCost: baseCost,
+              extraClothCost: extraCloth,
+              extraTailorCost: extraTailor,
+              otherSampleExpense: otherExp,
+              totalSampleCost,
               dueDate: smpDue,
               courier: smpCourier.trim(),
               status: 'Awaiting Buyer',
             });
+
+            if (smpPostToPnl && totalSampleCost > 0) {
+              addExpense({
+                date: todayISO(),
+                time: nowTimeHHMM(),
+                category: 'Misc',
+                description: `Sampling cost: ${smpStyle.trim()}${smpColor ? ` (${smpColor})` : ''} — Cloth +₹${extraCloth}, Tailor +₹${extraTailor}`,
+                projectId: smpProjectId || undefined,
+                amount: totalSampleCost,
+                mode: 'Cash',
+                billAvailable: false,
+                loggedBy: 'Sampling',
+              });
+            }
+
             setSmpOpen(false);
+            setSmpSourceProdId('');
+            setSmpColor('');
             setSmpStyle('');
             setSmpBuyer('');
             setSmpLogo('');
             setSmpSizes('');
             setSmpCourier('');
-          }}>Save Sample</Button>
+            setSmpBaseCost('');
+            setSmpExtraCloth('');
+            setSmpExtraTailor('');
+            setSmpOtherExp('');
+            setSmpProjectId('');
+          }}>Save Sample &amp; Cost</Button>
         </div>
       </SheetModal>
 

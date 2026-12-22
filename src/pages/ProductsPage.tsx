@@ -846,10 +846,52 @@ export const ProductsPage: React.FC = () => {
                 <table className="w-full text-[11px] bg-white rounded-lg border border-border-warm">
                   <thead className="bg-linen/60 text-slate-muted">
                     <tr>
-                      <th className="px-2 py-1.5 text-left font-semibold">Size</th>
-                      {sizeChartMetrics.map((m) => (
-                        <th key={m} className="px-2 py-1.5 text-center font-semibold whitespace-nowrap">
-                          {m} ({sizeChartUnit})
+                      <th className="px-2 py-1.5 text-left font-semibold whitespace-nowrap">Size</th>
+                      {sizeChartMetrics.map((m, colIdx) => (
+                        <th key={colIdx} className="px-1.5 py-1.5 text-center font-semibold whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <input
+                              type="text"
+                              className="w-24 rounded border border-transparent hover:border-border-strong focus:border-navy focus:bg-white bg-transparent px-1 py-0.5 text-center text-[11px] font-semibold text-slate-ink outline-none"
+                              value={m}
+                              title="Click to rename this measurement"
+                              onChange={(e) => {
+                                const nextName = e.target.value;
+                                const oldName = m;
+                                setSizeChartMetrics((prev) =>
+                                  prev.map((x, i) => (i === colIdx ? nextName : x))
+                                );
+                                if (oldName !== nextName) {
+                                  setSizeChart((prev) => {
+                                    const copy: Record<string, Record<string, string>> = {};
+                                    for (const [szKey, rowObj] of Object.entries(prev)) {
+                                      const nextRow = { ...rowObj };
+                                      if (oldName in nextRow) {
+                                        nextRow[nextName] = nextRow[oldName];
+                                        delete nextRow[oldName];
+                                      }
+                                      copy[szKey] = nextRow;
+                                    }
+                                    return copy;
+                                  });
+                                }
+                              }}
+                            />
+                            <span className="text-[9px] text-slate-subtle">({sizeChartUnit})</span>
+                            {sizeChartMetrics.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setSizeChartMetrics((prev) => prev.filter((_, i) => i !== colIdx))
+                                }
+                                className="text-slate-subtle hover:text-terracotta-text font-bold px-0.5 leading-none"
+                                title={`Remove ${m}`}
+                                aria-label={`Remove ${m}`}
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
                         </th>
                       ))}
                     </tr>
@@ -858,11 +900,11 @@ export const ProductsPage: React.FC = () => {
                     {(sizingMode === 'universal' ? ['Free Size'] : ['XS', 'S', 'M', 'L', 'XL', 'XXL']).map((sz) => (
                       <tr key={sz}>
                         <td className="px-2 py-1 font-bold text-navy whitespace-nowrap">{sz}</td>
-                        {sizeChartMetrics.map((m) => (
-                          <td key={m} className="px-1.5 py-1">
+                        {sizeChartMetrics.map((m, colIdx) => (
+                          <td key={colIdx} className="px-1.5 py-1 text-center">
                             <input
                               type="text"
-                              className="w-16 rounded border border-border-warm px-1.5 py-1 text-center text-[11px] tabular-nums focus:outline-none focus:border-navy"
+                              className="w-20 rounded border border-border-warm px-1.5 py-1 text-center text-[11px] tabular-nums focus:outline-none focus:border-navy"
                               placeholder="—"
                               value={sizeChart[sz]?.[m] || ''}
                               onChange={(e) => {
@@ -881,10 +923,28 @@ export const ProductsPage: React.FC = () => {
                 </table>
               </div>
 
+              {/* 1-Click Preset Measurements */}
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {['Height', 'Chest', 'Shoulder', 'Arm Hole', 'Sleeve', 'Waist', 'Hip', 'Thigh', 'Inseam', 'Collar', 'Cuff', 'Hem', 'Length', 'Head Circ.', 'Crown Height', 'Brim'].map((preset) => {
+                  const exists = sizeChartMetrics.some((x) => x.toLowerCase() === preset.toLowerCase());
+                  if (exists) return null;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setSizeChartMetrics((prev) => [...prev, preset])}
+                      className="px-2 py-0.5 rounded-full border border-border-warm bg-white hover:border-navy/40 hover:bg-navy-soft/50 text-[10px] font-medium text-slate-muted hover:text-navy transition"
+                    >
+                      + {preset}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="flex gap-2">
                 <input
                   className="atelier-input bg-white min-h-[34px] text-xs flex-1"
-                  placeholder="Add spec column (e.g. Sleeve, Hip, Brim)…"
+                  placeholder="Or type any custom measurement (e.g. Arm Hole, Knee, Rise)…"
                   value={newMetricName}
                   onChange={(e) => setNewMetricName(e.target.value)}
                 />

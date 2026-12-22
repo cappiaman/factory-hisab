@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Calculator, Layers, Pencil, Plus, Trash2, TrendingUp, Upload } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { getItemRemainingStock, getPlannedStandardUnitCost } from '@/lib/calculations';
@@ -105,6 +106,15 @@ export const ProductsPage: React.FC = () => {
   // Requirement Calculator state
   const [calcProductId, setCalcProductId] = useState(state.products[0]?.id || '');
   const [calcQtyStr, setCalcQtyStr] = useState('500');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      openAddModal();
+      searchParams.delete('new');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams]);
 
   const openAddModal = () => {
     setEditingId(null);

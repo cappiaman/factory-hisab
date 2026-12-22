@@ -48,13 +48,20 @@ export const GlobalSearchModal: React.FC<{
 
     const quickActions: SearchResult[] = (
       [
-        { id: 'act-new-prj', group: 'Quick Actions', label: 'New Project / Customer Order', meta: 'Create multi-product order in INR (₹)', to: '/projects/new', feature: 'projects', icon: Plus },
-        { id: 'act-sample', group: 'Quick Actions', label: 'Log New Sample (Pitch / PO Logo)', meta: 'Sampling Management', to: '/ops?tab=sampling', feature: 'sampling', icon: FlaskConical },
-        { id: 'act-po', group: 'Quick Actions', label: 'Raise Purchase Order (PO)', meta: 'Share PO on WhatsApp or convert to Bill', to: '/ops?tab=po', feature: 'purchase_orders', icon: ShoppingCart },
-        { id: 'act-bill', group: 'Quick Actions', label: 'Enter Vendor Bill or Expense', meta: 'Bills, Deductions & Payments', to: '/bills', feature: 'bills', icon: ReceiptText },
+        { id: 'act-new-prod', group: 'Quick Actions', label: '+ Create New Product / Design', meta: 'Add cloth, accessories, size chart (cm/in) & profit', to: '/products?new=1', feature: 'products', icon: Plus },
+        { id: 'act-new-prj', group: 'Quick Actions', label: '+ Create New Project / Order', meta: 'Bulk order with separate top & bottom sizes in ₹', to: '/projects/new', feature: 'projects', icon: Plus },
+        { id: 'act-new-smp', group: 'Quick Actions', label: '+ Create New Sample', meta: 'Duplicate product, add sample surcharge & post to P&L', to: '/ops?tab=sampling&new=1', feature: 'sampling', icon: FlaskConical },
+        { id: 'act-new-po', group: 'Quick Actions', label: '+ Create New Purchase Order (PO)', meta: 'Share PO on WhatsApp or convert to Bill', to: '/ops?tab=po&new=1', feature: 'purchase_orders', icon: ShoppingCart },
+        { id: 'act-new-cloth', group: 'Quick Actions', label: '+ Create New Cloth / Material', meta: 'Add fabric, cloth code, quality & rate ₹', to: '/store', feature: 'store', icon: Package },
+        { id: 'act-new-acc', group: 'Quick Actions', label: '+ Create New Accessory / Packing', meta: 'Add trims, zippers, badges, polybags or cartons', to: '/store', feature: 'store', icon: Package },
+        { id: 'act-new-bill', group: 'Quick Actions', label: '+ Create New Expense / Vendor Bill', meta: 'Bills, deductions, vendor GSTIN & payments', to: '/bills', feature: 'bills', icon: ReceiptText },
+        { id: 'act-new-col', group: 'Quick Actions', label: '+ Create New Collection', meta: 'Plan season collection & style launches', to: '/collections', feature: 'collections', icon: Layers },
+        { id: 'act-new-cut', group: 'Quick Actions', label: '+ Create New Cut Plan', meta: 'Schedule cutting tables, layers & sizes', to: '/cutting', feature: 'cutting', icon: Factory },
+        { id: 'act-new-line', group: 'Quick Actions', label: '+ Create New Sewing Line', meta: 'Monitor Output/Hr vs target & DHU %', to: '/lines', feature: 'lines', icon: Factory },
+        { id: 'act-new-aql', group: 'Quick Actions', label: '+ Create New Quality (AQL) Check', meta: 'Log lot size, sample, defects & pass rate', to: '/quality', feature: 'quality', icon: Factory },
+        { id: 'act-new-disp', group: 'Quick Actions', label: '+ Create New Dispatch / LR', meta: 'Log cartons shipped, transporter & LR #', to: '/ops?tab=dispatch&new=1', feature: 'dispatch', icon: Truck },
+        { id: 'act-new-hr', group: 'Quick Actions', label: '+ Create New Worker / Login ID', meta: 'Aadhaar, bank account & 18-feature permissions', to: '/hr', feature: 'hr', icon: Users },
         { id: 'act-gst', group: 'Quick Actions', label: 'Export GST & TDS Reports (CA)', meta: 'GSTR-1, GSTR-2B, GSTR-3B & TDS CSV', to: '/reports', feature: 'reports', icon: BarChart3 },
-        { id: 'act-aql', group: 'Quick Actions', label: 'Log Quality (AQL) Inspection', meta: 'Pass rate, defects & DHU %', to: '/quality', feature: 'quality', icon: Factory },
-        { id: 'act-cut', group: 'Quick Actions', label: 'Schedule Cutting Room Plan', meta: 'Tables, layers & marker efficiency', to: '/cutting', feature: 'cutting', icon: Factory },
         { id: 'act-term', group: 'Quick Actions', label: 'Open Operator Scan Terminal', meta: 'Daily sewing output & efficiency %', to: '/ops?tab=terminal', feature: 'shop_floor', icon: Factory },
         { id: 'act-w-tasks', group: 'Quick Actions', label: 'View My Assigned Tasks', meta: 'Deadlines & updates', to: '/tasks', feature: 'tasks', icon: CheckSquare },
         { id: 'act-my-acc', group: 'Quick Actions', label: 'My Account (Password, Aadhaar, Docs & Contracts)', meta: 'Joining date, KYC & uploaded contracts', to: '/account', icon: Users },
@@ -85,11 +92,23 @@ export const GlobalSearchModal: React.FC<{
       ] as SearchResult[]
     ).filter((m) => !m.feature || hasPermission(currentUser, m.feature));
 
-    for (const item of [...quickActions, ...modules]) {
-      if (!q || `${item.label} ${item.meta}`.toLowerCase().includes(q)) {
-        out.push(item);
-      }
-    }
+    const matchedActions = quickActions
+      .filter((item) => !q || `${item.label} ${item.meta}`.toLowerCase().includes(q))
+      .sort((a, b) => {
+        if (!q) return 0;
+        const aLabel = a.label.toLowerCase().includes(q) ? 1 : 0;
+        const bLabel = b.label.toLowerCase().includes(q) ? 1 : 0;
+        return bLabel - aLabel;
+      });
+    const matchedModules = modules
+      .filter((item) => !q || `${item.label} ${item.meta}`.toLowerCase().includes(q))
+      .sort((a, b) => {
+        if (!q) return 0;
+        const aLabel = a.label.toLowerCase().includes(q) ? 1 : 0;
+        const bLabel = b.label.toLowerCase().includes(q) ? 1 : 0;
+        return bLabel - aLabel;
+      });
+    out.push(...matchedActions, ...matchedModules);
 
     if (canManageAll) {
       for (const p of state.projects) {

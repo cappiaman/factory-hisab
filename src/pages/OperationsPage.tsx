@@ -41,7 +41,19 @@ export const OperationsPage: React.FC = () => {
     if (tabParam && validTabs.includes(tabParam) && tabParam !== tab) {
       setTabState(tabParam);
     }
-  }, [tabParam]);
+    if (searchParams.get('new') === '1') {
+      const targetTab = tabParam && validTabs.includes(tabParam) ? tabParam : tab;
+      if (targetTab === 'sampling') setSmpOpen(true);
+      else if (targetTab === 'po') setPoOpen(true);
+      else if (targetTab === 'dispatch') setDsOpen(true);
+      else if (targetTab === 'racks') setRkOpen(true);
+      else if (targetTab === 'handovers') setHoOpen(true);
+      else if (targetTab === 'machines') setMcOpen(true);
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('new');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [tabParam, searchParams]);
 
   const setTab = (next: string) => {
     setTabState(next);

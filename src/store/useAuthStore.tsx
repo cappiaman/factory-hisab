@@ -3,6 +3,10 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 export type UserRole =
   | 'Owner / Admin'
+  | 'Partner'
+  | 'Manager'
+  | 'CA (Chartered Accountant)'
+  | 'Accounts'
   | 'Accountant'
   | 'Designer'
   | 'Sourcing Executive'
@@ -66,8 +70,15 @@ export const ALL_FEATURES: FeatureMeta[] = [
 export const ALL_FEATURE_KEYS: FeatureKey[] = ALL_FEATURES.map((f) => f.key);
 
 export function getDefaultPermissionsForRole(role: UserRole): FeatureKey[] {
-  if (role === 'Owner / Admin') return [...ALL_FEATURE_KEYS];
-  if (role === 'Accountant') {
+  if (role === 'Owner / Admin' || role === 'Partner') return [...ALL_FEATURE_KEYS];
+  if (role === 'Manager') {
+    return [
+      'dashboard', 'projects', 'products', 'collections', 'sampling',
+      'purchase_orders', 'store', 'cutting', 'lines', 'quality',
+      'shop_floor', 'dispatch', 'tasks', 'bills', 'hr', 'reports', 'view_financials',
+    ];
+  }
+  if (role === 'CA (Chartered Accountant)' || role === 'Accounts' || role === 'Accountant') {
     return ['dashboard', 'projects', 'bills', 'hr', 'reports', 'view_financials'];
   }
   if (role === 'Storekeeper') {
@@ -567,7 +578,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 };
 
 export function isAdminOrAccountant(role?: UserRole | null): boolean {
-  return role === 'Owner / Admin' || role === 'Accountant';
+  return (
+    role === 'Owner / Admin' ||
+    role === 'Partner' ||
+    role === 'Manager' ||
+    role === 'CA (Chartered Accountant)' ||
+    role === 'Accounts' ||
+    role === 'Accountant'
+  );
 }
 
 export function useAuth() {

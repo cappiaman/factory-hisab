@@ -185,6 +185,10 @@ export const TeamPage: React.FC = () => {
                         >
                           {[
                             'Owner / Admin',
+                            'Partner',
+                            'Manager',
+                            'CA (Chartered Accountant)',
+                            'Accounts',
                             'Accountant',
                             'Designer',
                             'Sourcing Executive',
@@ -363,6 +367,10 @@ export const TeamPage: React.FC = () => {
                   >
                     {[
                       'Owner / Admin',
+                      'Partner',
+                      'Manager',
+                      'CA (Chartered Accountant)',
+                      'Accounts',
                       'Accountant',
                       'Designer',
                       'Sourcing Executive',

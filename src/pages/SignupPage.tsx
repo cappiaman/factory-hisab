@@ -6,16 +6,20 @@ import { useERP } from '@/store/useERPStore';
 import { Button, Card } from '@/components/ui/Atelier';
 
 const ROLE_OPTIONS: UserRole[] = [
-  'Tailor (Stitching)',
+  'Partner',
+  'Manager',
+  'CA (Chartered Accountant)',
+  'Accounts',
+  'Accountant',
   'Designer',
   'Sourcing Executive',
   'Transporter',
   'Cutting Master',
   'Embroidery Guy',
+  'Tailor (Stitching)',
   'Finishing Worker',
   'Packing Worker',
   'Storekeeper',
-  'Accountant',
 ];
 
 export const SignupPage: React.FC = () => {

@@ -39,6 +39,7 @@ import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { SignupPage } from '@/pages/SignupPage';
+import { MyAccountPage } from '@/pages/MyAccountPage';
 
 const PendingApprovalScreen: React.FC = () => {
   const { currentUser, signOut } = useAuth();
@@ -149,6 +150,7 @@ const AppShell: React.FC = () => {
           <Route path="/team" element={guard('hr', <TeamPage />)} />
           <Route path="/reports" element={guard('reports', <ReportsPage />)} />
           <Route path="/settings" element={guard('settings', <SettingsPage />)} />
+          <Route path="/account" element={<MyAccountPage />} />
           <Route path="*" element={<Navigate to={fallbackPath} replace />} />
         </Routes>
       </main>

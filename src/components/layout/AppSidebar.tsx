@@ -112,6 +112,7 @@ export function getActiveHeaderTitle(pathname: string, search: string): string {
   if (pathname.startsWith('/hr') || pathname.startsWith('/team')) return '11 · HR, Team & Payroll';
   if (pathname.startsWith('/reports')) return '12 · Reports, GST & P&L';
   if (pathname.startsWith('/settings')) return '13 · Master Data & Sync';
+  if (pathname.startsWith('/account')) return 'My Account';
   return '01 · Dashboard';
 }
 
@@ -305,11 +306,19 @@ export const AppSidebar: React.FC<{
         )}
       </div>
 
-      {/* Bottom User Card */}
+      {/* Bottom User Card (Click to open My Account) */}
       {currentUser && (
         <div className="p-3 border-t border-border-warm bg-[#FCF8F8] safe-sheet lg:pb-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/account');
+                onCloseMobile();
+              }}
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left hover:opacity-85 transition"
+              title="Open My Account (Details, Aadhaar, Password, Docs & Contracts)"
+            >
               <span className="w-8 h-8 rounded-full bg-navy-soft text-navy text-xs font-bold flex items-center justify-center shrink-0">
                 {initials}
               </span>
@@ -317,11 +326,11 @@ export const AppSidebar: React.FC<{
                 <div className="text-xs font-semibold text-slate-ink truncate">
                   {currentUser.fullName}
                 </div>
-                <div className="text-[10px] text-slate-subtle truncate">
-                  {currentUser.role} · {currentUser.email}
+                <div className="text-[10px] text-navy font-medium truncate">
+                  My Account · {currentUser.role}
                 </div>
               </div>
-            </div>
+            </button>
             <button
               type="button"
               onClick={async () => {

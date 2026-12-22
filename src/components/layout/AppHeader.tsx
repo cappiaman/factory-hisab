@@ -1,5 +1,5 @@
 import React from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, BookOpen, Factory, Menu, Moon, Search, Sparkles, Sun } from 'lucide-react';
 import { useERP } from '@/store/useERPStore';
 import { useAuth, isAdminOrAccountant } from '@/store/useAuthStore';
@@ -24,6 +24,7 @@ export const AppHeader: React.FC<{
   const { state, updateSettings } = useERP();
   const { currentUser } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const isDark = state.settings.theme === 'dark';
   const canManageAll = isAdminOrAccountant(currentUser?.role);
   const title = getActiveHeaderTitle(location.pathname, location.search);
@@ -130,12 +131,15 @@ export const AppHeader: React.FC<{
             <Bell className="w-4 h-4" />
           </button>
 
-          <span
-            className="w-9 h-9 rounded-full bg-navy-soft text-navy text-xs font-bold inline-flex items-center justify-center border border-navy/15 shrink-0"
-            title={currentUser ? `${currentUser.fullName} (${currentUser.role})` : 'Owner'}
+          <button
+            type="button"
+            onClick={() => navigate('/account')}
+            className="w-9 h-9 rounded-full bg-navy-soft text-navy text-xs font-bold inline-flex items-center justify-center border border-navy/15 shrink-0 hover:bg-navy hover:text-white transition"
+            title={currentUser ? `My Account — ${currentUser.fullName} (${currentUser.role})` : 'My Account'}
+            aria-label="Open My Account"
           >
             {initials}
-          </span>
+          </button>
         </div>
       </div>
     </header>

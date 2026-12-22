@@ -57,6 +57,7 @@ export const GlobalSearchModal: React.FC<{
         { id: 'act-cut', group: 'Quick Actions', label: 'Schedule Cutting Room Plan', meta: 'Tables, layers & marker efficiency', to: '/cutting', feature: 'cutting', icon: Factory },
         { id: 'act-term', group: 'Quick Actions', label: 'Open Operator Scan Terminal', meta: 'Daily sewing output & efficiency %', to: '/ops?tab=terminal', feature: 'shop_floor', icon: Factory },
         { id: 'act-w-tasks', group: 'Quick Actions', label: 'View My Assigned Tasks', meta: 'Deadlines & updates', to: '/tasks', feature: 'tasks', icon: CheckSquare },
+        { id: 'act-my-acc', group: 'Quick Actions', label: 'My Account (Password, Aadhaar, Docs & Contracts)', meta: 'Joining date, KYC & uploaded contracts', to: '/account', icon: Users },
       ] as SearchResult[]
     ).filter((a) => !a.feature || hasPermission(currentUser, a.feature));
 

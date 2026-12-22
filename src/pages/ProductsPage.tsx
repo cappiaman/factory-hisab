@@ -964,63 +964,181 @@ export const ProductsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Primary Cloth + Use Case + Inline Creator */}
+          {/* 1. Cloths & Fabrics (Multiple Colors / Materials) */}
           <div className="rounded-xl border border-border-warm bg-canvas p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-ink">1. Primary Cloth &amp; Use Case</span>
-              <button type="button" onClick={() => setShowNewCloth((v) => !v)} className="text-[11px] font-semibold text-navy hover:underline">
-                {showNewCloth ? 'Cancel' : '+ Create New Cloth'}
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <div className="sm:col-span-2">
-                <label className="atelier-label">Select Cloth</label>
-                <select
-                  className="atelier-input bg-white"
-                  value={primaryClothId}
-                  onChange={(e) => {
-                    if (e.target.value === '__new__') {
-                      setShowNewCloth(true);
-                    } else {
-                      setPrimaryClothId(e.target.value);
-                      const picked = inventoryMap.get(e.target.value);
-                      setClothRateStr(picked?.weightedAvgRate ? String(picked.weightedAvgRate) : '');
-                      setShowNewCloth(false);
-                    }
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-xs font-bold text-slate-ink">
+                1. Cloths &amp; Fabrics ({1 + extraBomLines.filter((b) => b.group === 'fabric').length} — Multiple Colors / Materials)
+              </span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstFab = fabricItems[0];
+                    setExtraBomLines((prev) => [
+                      ...prev,
+                      {
+                        id: generateId('bm'),
+                        inventoryItemId: firstFab?.id || '',
+                        group: 'fabric',
+                        qtyPerPiece: 0.5,
+                        unit: firstFab?.unit || 'meters',
+                        unitRate: firstFab?.weightedAvgRate || 0,
+                        wastageAllowancePct: 2.5,
+                        useCase: '',
+                      },
+                    ]);
                   }}
+                  className="text-[11px] font-semibold text-navy hover:underline"
                 >
-                  <option value="">— Choose or create —</option>
-                  {fabricItems.map((i) => (
-                    <option key={i.id} value={i.id}>{i.clothCode ? `${i.clothCode} — ` : ''}{i.name} (₹{i.weightedAvgRate}/{i.unit})</option>
-                  ))}
-                  <option value="__new__">+ Create New Cloth…</option>
-                </select>
-              </div>
-              <div>
-                <label className="atelier-label">Rate (₹/unit)</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  className="atelier-input bg-white tabular-nums font-semibold"
-                  placeholder="₹/m or ₹/pc"
-                  value={clothRateStr}
-                  onChange={(e) => setClothRateStr(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="atelier-label">Qty per 1 {unitLabel}</label>
-                <input type="number" step="0.05" className="atelier-input bg-white tabular-nums" placeholder="0.4" value={clothQtyStr} onChange={(e) => setClothQtyStr(e.target.value)} />
+                  + Add Another Cloth
+                </button>
+                <button type="button" onClick={() => setShowNewCloth((v) => !v)} className="text-[11px] font-semibold text-brass-dark hover:underline">
+                  {showNewCloth ? 'Cancel' : '+ Create New Cloth'}
+                </button>
               </div>
             </div>
-            <div>
-              <label className="atelier-label">Use Case</label>
-              <input className="atelier-input bg-white" placeholder="e.g. Main cap body & visor" value={clothUseCase} onChange={(e) => setClothUseCase(e.target.value)} />
+
+            {/* Cloth #1 (Primary) */}
+            <div className="rounded-lg bg-white border border-border-warm p-2.5 space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div className="sm:col-span-5">
+                  <label className="atelier-label text-[10px]">Cloth #1 (Primary)</label>
+                  <select
+                    className="atelier-input bg-white min-h-[38px] text-xs"
+                    value={primaryClothId}
+                    onChange={(e) => {
+                      if (e.target.value === '__new__') {
+                        setShowNewCloth(true);
+                      } else {
+                        setPrimaryClothId(e.target.value);
+                        const picked = inventoryMap.get(e.target.value);
+                        setClothRateStr(picked?.weightedAvgRate ? String(picked.weightedAvgRate) : '');
+                        setShowNewCloth(false);
+                      }
+                    }}
+                  >
+                    <option value="">— Choose or create —</option>
+                    {fabricItems.map((i) => (
+                      <option key={i.id} value={i.id}>{i.clothCode ? `${i.clothCode} — ` : ''}{i.name} (₹{i.weightedAvgRate}/{i.unit})</option>
+                    ))}
+                    <option value="__new__">+ Create New Cloth…</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="atelier-label text-[10px]">Rate (₹/unit)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    className="atelier-input bg-white tabular-nums font-semibold min-h-[38px] text-xs"
+                    placeholder="₹/m"
+                    value={clothRateStr}
+                    onChange={(e) => setClothRateStr(e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="atelier-label text-[10px]">Qty / {unitLabel}</label>
+                  <input type="number" step="0.05" className="atelier-input bg-white tabular-nums min-h-[38px] text-xs" placeholder="0.4" value={clothQtyStr} onChange={(e) => setClothQtyStr(e.target.value)} />
+                </div>
+                <div className="sm:col-span-3 flex flex-col justify-end">
+                  <div className="text-[10px] text-slate-subtle text-right">Amount</div>
+                  <div className="text-sm font-bold text-navy tabular-nums text-right leading-[38px]">
+                    {formatINR(livePricing.primaryClothCost, 2)}
+                  </div>
+                </div>
+              </div>
+              <input className="atelier-input bg-canvas/50 min-h-[34px] text-xs" placeholder="Color & Use Case (e.g. Navy Blue — Main body & visor)" value={clothUseCase} onChange={(e) => setClothUseCase(e.target.value)} />
             </div>
+
+            {/* Additional Cloth Rows (Contrast colors, lining, rib, second material) */}
+            {extraBomLines.map((b, idx) => {
+              if (b.group !== 'fabric') return null;
+              const inv = inventoryMap.get(b.inventoryItemId);
+              const effRate = b.unitRate !== undefined && b.unitRate > 0 ? b.unitRate : inv?.weightedAvgRate || 0;
+              const rowAmt = effRate * b.qtyPerPiece;
+              return (
+                <div key={b.id} className="rounded-lg bg-white border border-border-warm p-2.5 space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                    <div className="sm:col-span-5">
+                      <label className="atelier-label text-[10px]">Extra Cloth #{idx + 2}</label>
+                      <select
+                        className="atelier-input bg-white min-h-[38px] text-xs"
+                        value={b.inventoryItemId}
+                        onChange={(e) => {
+                          const picked = inventoryMap.get(e.target.value);
+                          setExtraBomLines((prev) =>
+                            prev.map((x) =>
+                              x.id === b.id
+                                ? {
+                                    ...x,
+                                    inventoryItemId: e.target.value,
+                                    unit: picked?.unit || x.unit,
+                                    unitRate: picked?.weightedAvgRate || 0,
+                                  }
+                                : x
+                            )
+                          );
+                        }}
+                      >
+                        <option value="">— Select cloth —</option>
+                        {fabricItems.map((i) => (
+                          <option key={i.id} value={i.id}>{i.clothCode ? `${i.clothCode} — ` : ''}{i.name} (₹{i.weightedAvgRate}/{i.unit})</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="atelier-label text-[10px]">Rate (₹/unit)</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className="atelier-input bg-white tabular-nums font-semibold min-h-[38px] text-xs"
+                        value={effRate || ''}
+                        placeholder="₹/m"
+                        onChange={(e) => {
+                          const val = Number(e.target.value) || 0;
+                          setExtraBomLines((prev) => prev.map((x) => (x.id === b.id ? { ...x, unitRate: val } : x)));
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="atelier-label text-[10px]">Qty / {unitLabel}</label>
+                      <input
+                        type="number"
+                        step="0.05"
+                        className="atelier-input bg-white tabular-nums min-h-[38px] text-xs"
+                        value={b.qtyPerPiece || ''}
+                        onChange={(e) => {
+                          const val = Number(e.target.value) || 0;
+                          setExtraBomLines((prev) => prev.map((x) => (x.id === b.id ? { ...x, qtyPerPiece: val } : x)));
+                        }}
+                      />
+                    </div>
+                    <div className="sm:col-span-2 text-right">
+                      <div className="text-[10px] text-slate-subtle">Amount</div>
+                      <div className="text-sm font-bold text-navy tabular-nums leading-[38px]">{formatINR(rowAmt, 2)}</div>
+                    </div>
+                    <div className="sm:col-span-1 flex justify-end pb-2">
+                      <button type="button" onClick={() => setExtraBomLines((prev) => prev.filter((x) => x.id !== b.id))} className="text-slate-subtle hover:text-terracotta-text" title="Remove cloth">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    className="atelier-input bg-canvas/50 min-h-[34px] text-xs"
+                    placeholder="Color & Use Case (e.g. White contrast stripe, Inner mesh lining)"
+                    value={b.useCase || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setExtraBomLines((prev) => prev.map((x) => (x.id === b.id ? { ...x, useCase: val } : x)));
+                    }}
+                  />
+                </div>
+              );
+            })}
+
             <div className="text-[11px] text-slate-subtle text-right tabular-nums">
-              Primary Cloth Cost / {unitLabel}:{' '}
-              <strong className="text-slate-ink">
-                {formatINR(livePricing.primaryClothCost, 2)}
-              </strong>
+              Total All Cloths / 1 {unitLabel}:{' '}
+              <strong className="text-slate-ink">{formatINR(livePricing.totalClothCost, 2)}</strong>
               {livePricing.primaryRate === 0 && (
                 <span className="ml-2 text-terracotta-text font-semibold">
                   (Enter Rate ₹/unit above!)
@@ -1059,9 +1177,9 @@ export const ProductsPage: React.FC = () => {
               </button>
             </div>
 
-            {extraBomLines.length > 0 && (
+            {extraBomLines.filter((b) => b.group !== 'fabric').length > 0 && (
               <div className="space-y-1.5">
-                {extraBomLines.map((b) => {
+                {extraBomLines.filter((b) => b.group !== 'fabric').map((b) => {
                   const inv = inventoryMap.get(b.inventoryItemId);
                   const rate = b.unitRate !== undefined && b.unitRate > 0 ? b.unitRate : inv?.weightedAvgRate || 0;
                   const cost = rate * b.qtyPerPiece;

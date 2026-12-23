@@ -11,3 +11,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <App />
   </React.StrictMode>
 );
+
+const splash = document.getElementById('vl-splash');
+if (splash) {
+  requestAnimationFrame(() => {
+    splash.classList.add('vl-hide');
+    setTimeout(() => splash.remove(), 320);
+  });
+}

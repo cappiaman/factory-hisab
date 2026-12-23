@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="VastraLedger" />
-    <meta name="theme-color" content="#F2F6FB" />
+    <meta name="theme-color" content="#FAF7F7" />
     <title>VastraLedger — Textile &amp; Garment Factory ERP</title>
     <meta
       name="description"
@@ -18,6 +18,92 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.svg" />
+    <script>
+      document.documentElement.classList.add('vl-js');
+    </script>
+    <style>
+      .vl-js #root > header,
+      .vl-js #root > main,
+      .vl-js #root > footer {
+        display: none;
+      }
+      #vl-splash {
+        display: none;
+      }
+      .vl-js #vl-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #FAF7F7;
+        background-image:
+          radial-gradient(at 0% 0%, rgba(158, 42, 59, 0.06) 0px, transparent 45%),
+          radial-gradient(at 100% 100%, rgba(217, 119, 6, 0.05) 0px, transparent 45%);
+        font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+        padding: env(safe-area-inset-top, 0px) 24px env(safe-area-inset-bottom, 0px);
+        transition: opacity 0.28s ease, visibility 0.28s ease;
+      }
+      #vl-splash.vl-hide {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .vl-splash-logo {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #9E2A3B 0%, #C24157 100%);
+        color: #FFFFFF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        font-weight: 700;
+        box-shadow: 0 10px 26px rgba(158, 42, 59, 0.26);
+        animation: vl-pulse 1.8s ease-in-out infinite;
+      }
+      .vl-splash-title {
+        margin-top: 14px;
+        font-size: 20px;
+        font-weight: 700;
+        color: #1F1A1C;
+        letter-spacing: -0.02em;
+      }
+      .vl-splash-sub {
+        margin-top: 4px;
+        font-size: 12px;
+        color: #84767A;
+      }
+      .vl-splash-bar {
+        margin-top: 20px;
+        width: 156px;
+        height: 4px;
+        border-radius: 999px;
+        background: #EDE5E6;
+        overflow: hidden;
+        position: relative;
+      }
+      .vl-splash-bar::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 45%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #9E2A3B 0%, #D97706 100%);
+        animation: vl-slide 1.15s ease-in-out infinite;
+      }
+      @keyframes vl-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(260%); }
+      }
+      @keyframes vl-pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.04); }
+      }
+    </style>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -78,7 +164,13 @@
       }
     </script>
   </head>
-  <body class="bg-[#F2F6FB] text-[#0F172A] antialiased">
+  <body class="bg-[#FAF7F7] text-[#1F1A1C] antialiased">
+    <div id="vl-splash" role="status" aria-live="polite" aria-label="Loading VastraLedger">
+      <div class="vl-splash-logo">V</div>
+      <div class="vl-splash-title">VastraLedger</div>
+      <div class="vl-splash-sub">Loading your factory ledger…</div>
+      <div class="vl-splash-bar"></div>
+    </div>
     <div id="root">
       <header>
         <h1>VastraLedger — Textile &amp; Garment Factory ERP</h1>

@@ -28,6 +28,7 @@ export type FeatureKey =
   | 'sampling'
   | 'purchase_orders'
   | 'store'
+  | 'suppliers'
   | 'cutting'
   | 'lines'
   | 'quality'
@@ -53,6 +54,7 @@ export const ALL_FEATURES: FeatureMeta[] = [
   { key: 'collections', label: 'Collections', group: 'Core' },
   { key: 'sampling', label: 'Sampling Mgmt', group: 'Core' },
   { key: 'store', label: 'Materials & Store', group: 'Core' },
+  { key: 'suppliers', label: 'Suppliers Directory', group: 'Core' },
   { key: 'purchase_orders', label: 'Purchase Orders', group: 'Production' },
   { key: 'cutting', label: 'Cutting Room', group: 'Production' },
   { key: 'lines', label: 'Sewing Lines', group: 'Production' },
@@ -74,7 +76,7 @@ export function getDefaultPermissionsForRole(role: UserRole): FeatureKey[] {
   if (role === 'Manager') {
     return [
       'dashboard', 'projects', 'products', 'collections', 'sampling',
-      'purchase_orders', 'store', 'cutting', 'lines', 'quality',
+      'purchase_orders', 'store', 'suppliers', 'cutting', 'lines', 'quality',
       'shop_floor', 'dispatch', 'tasks', 'bills', 'hr', 'reports', 'view_financials',
     ];
   }
@@ -82,13 +84,13 @@ export function getDefaultPermissionsForRole(role: UserRole): FeatureKey[] {
     return ['dashboard', 'projects', 'bills', 'hr', 'reports', 'view_financials'];
   }
   if (role === 'Storekeeper') {
-    return ['store', 'purchase_orders', 'tasks', 'products'];
+    return ['store', 'suppliers', 'purchase_orders', 'tasks', 'products'];
   }
   if (role === 'Designer') {
     return ['products', 'collections', 'sampling', 'tasks'];
   }
   if (role === 'Sourcing Executive') {
-    return ['store', 'purchase_orders', 'sampling', 'tasks', 'products'];
+    return ['store', 'suppliers', 'purchase_orders', 'sampling', 'tasks', 'products'];
   }
   if (role === 'Cutting Master') {
     return ['cutting', 'store', 'shop_floor', 'tasks', 'products'];
@@ -138,6 +140,7 @@ export function getFirstPermittedPath(user: AuthAccount | null | undefined): str
   if (hasPermission(user, 'projects')) return '/projects';
   if (hasPermission(user, 'products')) return '/products';
   if (hasPermission(user, 'store')) return '/store';
+  if (hasPermission(user, 'suppliers')) return '/suppliers';
   if (hasPermission(user, 'cutting')) return '/cutting';
   if (hasPermission(user, 'lines')) return '/lines';
   if (hasPermission(user, 'quality')) return '/quality';

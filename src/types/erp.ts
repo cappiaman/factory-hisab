@@ -118,6 +118,21 @@ export interface Salesperson {
   region: string;
 }
 
+export interface SupplierExpectedProduct {
+  id: string;
+  name: string;
+  expectedPrice: number;
+  unit: string;
+  notes?: string;
+}
+
+export interface SupplierGeoTag {
+  lat?: number;
+  lng?: number;
+  label?: string;
+  mapUrl?: string;
+}
+
 export interface Vendor {
   id: string;
   name: string;
@@ -130,6 +145,16 @@ export interface Vendor {
   ifscCode?: string;
   address?: string;
   state: string;
+  // Extended Supplier Directory fields
+  shopPhotoUrl?: string;
+  altContactName?: string;
+  altPhone?: string;
+  supplierType?: string; // items he sells (e.g. Lycra, Zippers, Badges)
+  geoTag?: SupplierGeoTag;
+  moq?: string; // MOQ expectation (e.g. 500 meters / 200 pcs)
+  expectedProducts?: SupplierExpectedProduct[];
+  gstBillAvailable?: boolean;
+  notes?: string;
 }
 
 export interface InventoryItem {

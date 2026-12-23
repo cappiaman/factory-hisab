@@ -62,6 +62,7 @@ const SIDEBAR_ITEMS: NavItem[] = [
   { num: '04', label: 'Sampling Mgmt', to: '/ops?tab=sampling', icon: FlaskConical, feature: 'sampling' },
   { num: '05', label: 'Purchase Orders', to: '/ops?tab=po', icon: ShoppingCart, feature: 'purchase_orders' },
   { num: '06', label: 'Materials & Store', to: '/store', icon: Ruler, feature: 'store' },
+  { num: '06b', label: 'Suppliers Directory', to: '/suppliers', icon: Package, feature: 'suppliers' },
   {
     num: '07',
     label: 'Shop-Floor Ops',
@@ -106,6 +107,7 @@ export function getActiveHeaderTitle(pathname: string, search: string): string {
   if (pathname.startsWith('/quality')) return '07 · Quality (AQL)';
   if (pathname.startsWith('/products')) return '03 · Product Dev & BOM';
   if (pathname.startsWith('/store')) return '06 · Materials & Store';
+  if (pathname.startsWith('/suppliers')) return '06b · Suppliers Directory';
   if (pathname.startsWith('/ops')) return '07 · Shop-Floor Operations';
   if (pathname.startsWith('/tasks')) return '09 · Tasks & Reminders';
   if (pathname.startsWith('/bills')) return '10 · Bills & Vendor Dues';

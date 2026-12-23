@@ -35,6 +35,7 @@ export const MobileTabBar: React.FC<{
     { to: '/tasks', label: 'Tasks & Reminders', desc: 'Daily deadlines & WhatsApp reminders', icon: RefreshCw },
     { to: '/products', label: 'Products & Designs', desc: 'Images, cloth codes & component BOMs', icon: Layers },
     { to: '/store', label: 'Cloth & Packing Store', desc: 'Rolls, trims & packing remaining', icon: Package },
+    { to: '/suppliers', label: 'Suppliers Directory', desc: 'Shop photos, GPS pin, MOQ & GST bill status', icon: Package },
     { to: '/hr', label: 'HR & Salaries', desc: 'User approvals, roles, payroll & karigars', icon: Users },
     { to: '/reports', label: 'Reports & P&L', desc: 'Client matrix & profit analysis', icon: BarChart3 },
     { to: '/settings', label: 'Settings', desc: 'Brand, GST & Google Sheets setup', icon: Settings },

@@ -12,6 +12,12 @@ AddType application/json .json
   Header always add Link '</.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"'
   Header append Vary Accept
 
+  <Files "index.html">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </Files>
+
   <Files "index.md">
     Header set Content-Type "text/markdown; charset=utf-8"
   </Files>
@@ -42,7 +48,7 @@ AddType application/json .json
   RewriteRule ^ - [L]
 
   # Route ONLY known React Router SPA paths to index.html
-  RewriteRule ^(login|signup|hr|ops|projects(/.*)?|tasks|products|store|bills|team|reports|settings)/?$ /index.html [L]
+  RewriteRule ^(login|signup|hr|ops|projects(/.*)?|tasks|products|collections|cutting|lines|quality|store|suppliers|bills|team|reports|settings|account)/?$ /index.html [L]
 
   # All other non-existent URLs fall through and return a REAL HTTP 404 status!
 </IfModule>
